@@ -4,13 +4,16 @@
 <h2>Firewall Access Control</h2>
 <p>Current Client IP: <strong>{{ client_ip }}</strong> (Access will be managed for this IP)</p>
 <hr>
-<p>
-    <a href="{{ url_for('action', op='open') }}" style="padding: 10px 20px; background-color: green; color: white; text-decoration: none;">OPEN</a>
+<form method="post" action="{{ url_for('action', op='open') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" style="padding: 10px 20px; background-color: green; color: white; border: none;">OPEN</button>
     (Activate Secure Access)
-</p>
-<p>
-    <a href="{{ url_for('action', op='close') }}" style="padding: 10px 20px; background-color: red; color: white; text-decoration: none;">CLOSE</a>
+</form>
+<p></p>
+<form method="post" action="{{ url_for('action', op='close') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" style="padding: 10px 20px; background-color: red; color: white; border: none;">CLOSE</button>
     (Deactivate Secure Access)
-</p>
+</form>
 <hr>
 <p><a href="{{ url_for('logout') }}">Logout</a></p>

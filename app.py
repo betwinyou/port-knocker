@@ -1,8 +1,13 @@
 import os
+import secrets
 import subprocess
-from flask import Flask, request, render_template, redirect, url_for, session
+import ipaddress
+from functools import wraps
+from flask import Flask, request, render_template, redirect, url_for, session, abort
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
 # --- 配置：从环境变量读取或使用默认值 ---
 # ⚠️ 必须在 Dokploy 中设置此密钥，以保证会话安全。
@@ -14,12 +19,31 @@ ADMIN_PASS = os.environ.get('ADMIN_PASS', 'securepassword123')
 
 # --- 权限检查装饰器 ---
 def login_required(f):
+    @wraps(f)
     def wrap(*args, **kwargs):
         if 'logged_in' not in session:
             return redirect(url_for('login'))
         return f(*args, **kwargs)
-    wrap.__name__ = f.__name__
     return wrap
+
+
+def get_client_ip():
+    """Return the client IP as provided by the trusted proxy chain."""
+    return request.remote_addr or '0.0.0.0'
+
+
+def get_or_set_csrf_token():
+    token = session.get('csrf_token')
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session['csrf_token'] = token
+    return token
+
+
+def validate_csrf():
+    sent_token = request.form.get('csrf_token')
+    if not sent_token or sent_token != session.get('csrf_token'):
+        abort(400, description="Invalid CSRF token")
 
 # --- 路由：登录 ---
 @app.route('/login', methods=['GET', 'POST'])
@@ -39,18 +63,17 @@ def login():
 @app.route('/')
 @login_required
 def dashboard():
-    # 提取客户端真实IP (Traefik会通过 X-Forwarded-For 转发)
-    client_ip = request.headers.get('X-Forwarded-For', request.remote_addr).split(',')[0].strip()
-    return render_template('dashboard.html', client_ip=client_ip)
+    client_ip = get_client_ip()
+    csrf_token = get_or_set_csrf_token()
+    return render_template('dashboard.html', client_ip=client_ip, csrf_token=csrf_token)
 
 # --- 路由：执行端口开关 ---
-@app.route('/action/<op>')
+@app.route('/action/<op>', methods=['POST'])
 @login_required
 def action(op):
-    # 再次提取客户端真实IP
-    client_ip = request.headers.get('X-Forwarded-For', request.remote_addr).split(',')[0].strip()
-    # 隐秘操作的端口列表
-    ports = ['22', '3000'] 
+    validate_csrf()
+    client_ip = get_client_ip()
+    ports = ['22', '3000']
     output = []
     
     if op not in ['open', 'close']:
@@ -58,19 +81,28 @@ def action(op):
 
     # --- UFW 命令执行 ---
     for port in ports:
-        # 安全检查：确保 client_ip 是干净的
-        clean_ip = subprocess.check_output(['/bin/echo', client_ip]).decode('utf-8').strip()
+        try:
+            clean_ip = str(ipaddress.ip_address(client_ip))
+        except ValueError:
+            output.append(f"Port {port}: FAILED. Invalid IP {client_ip}")
+            continue
 
         if op == 'open':
-            cmd = f"sudo /usr/sbin/ufw allow from {clean_ip} to any port {port} proto tcp"
+            cmd = [
+                "/usr/sbin/ufw", "allow", "from", clean_ip,
+                "to", "any", "port", port, "proto", "tcp"
+            ]
             action_desc = "OPEN"
         else:
-            cmd = f"sudo /usr/sbin/ufw delete allow from {clean_ip} to any port {port} proto tcp"
+            cmd = [
+                "/usr/sbin/ufw", "delete", "allow", "from", clean_ip,
+                "to", "any", "port", port, "proto", "tcp"
+            ]
             action_desc = "CLOSE"
         
         try:
             # 执行宿主机命令 (通过 volumes 和 cap_add 权限实现)
-            result = subprocess.run(cmd, shell=True, check=True, capture_output=True, text=True)
+            result = subprocess.run(cmd, check=True, capture_output=True, text=True)
             output.append(f"Port {port} {action_desc}: SUCCESS. IP: {clean_ip}")
         except subprocess.CalledProcessError as e:
             output.append(f"Port {port} {action_desc}: FAILED. Error: {e.stderr.strip()}")

@@ -14,7 +14,9 @@ services:
     # 映射宿主机的 UFW 命令和必要的库文件 (必须)
     volumes:
       - /usr/sbin/ufw:/usr/sbin/ufw:ro
-      - /lib/x86_64-linux-gnu/libxtables.so.12:/lib/x86_64-linux-gnu/libxtables.so.12:ro 
+      - /lib/x86_64-linux-gnu/libxtables.so.12:/lib/x86_64-linux-gnu/libxtables.so.12:ro
+      - /etc/ufw:/etc/ufw
+      - /var/lib/ufw:/var/lib/ufw 
     
     # --- 关键配置：环境变量 (必须通过 Dokploy 界面设置安全值) ---
     environment:
