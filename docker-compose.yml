@@ -7,6 +7,11 @@ services:
     
     image: your-repo/port-knocker:${DOKPLOY_RELEASE_TAG}
     
+    # --- 端口映射：用于 IP+端口 直接访问测试 ---
+    # 如果使用域名+Traefik，可以注释掉下面这行
+    ports:
+      - "5000:5000"  # 可通过 http://服务器IP:5000 访问
+    
     # --- 关键配置：UFW 权限和挂载 ---
     # 赋予容器修改宿主机网络规则的能力 (必须)
     cap_add:
@@ -25,15 +30,15 @@ services:
       - ADMIN_USER=dokployuser
       - ADMIN_PASS=StrongestPasswordEver123
     
-    # --- 关键配置：Traefik 路由 Labels ---
-    labels:
-      - "traefik.enable=true"
-      # ⚠️ 必须修改！设置您的门禁域名，例如 knocker.yourdomain.com
-      - "traefik.http.routers.knocker.rule=Host(`knocker.yourdomain.com`)" 
-      - "traefik.http.routers.knocker.entrypoints=websecure"
-      - "traefik.http.routers.knocker.tls.certresolver=le"
-      - "traefik.http.services.knocker.loadbalancer.server.port=5000" # Flask 监听的端口
-      - "dokploy.app_id=knocker-app"
+    # --- 关键配置：Traefik 路由 Labels (可选) ---
+    # 如果要使用域名访问，取消下面注释并修改域名
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.knocker.rule=Host(`knocker.yourdomain.com`)"  # 修改为你的域名
+    #   - "traefik.http.routers.knocker.entrypoints=websecure"
+    #   - "traefik.http.routers.knocker.tls.certresolver=le"
+    #   - "traefik.http.services.knocker.loadbalancer.server.port=5000"
+    #   - "dokploy.app_id=knocker-app"
     
     deploy:
       # 确保容器在主控机上运行 (如果您配置了多节点)
