@@ -13,10 +13,63 @@
 │   ├── login.html              # 登录页面
 │   ├── dashboard.html          # 控制面板
 │   └── result.html             # 操作结果页面
-├── docker-compose.local.yml    # 本地测试配置（不提交）
-├── run_local.bat               # 本地运行脚本（不提交）
-└── generate_secret_key.bat     # 密钥生成工具（不提交）
+├── .gitignore                  # Git 忽略规则
+├── docker-compose.local.yml    # 本地测试配置（已忽略）
+├── run_local.bat               # 本地运行脚本
+└── generate_secret_key.bat     # 密钥生成工具
 ```
+
+### 核心文件说明
+
+#### `app.py` - Flask 应用主程序
+- 实现登录认证逻辑
+- 处理 `/login`、`/`、`/action/<op>`、`/logout` 路由
+- 获取客户端真实 IP（支持 Traefik X-Forwarded-For）
+- 执行 UFW 防火墙命令（开放/关闭端口）
+- 控制的端口：22（SSH）和 3000（应用端口）
+
+#### `Dockerfile` - 容器镜像构建
+- 基础镜像：`python:3.11-slim`
+- 工作目录：`/app`
+- 安装依赖：Flask
+- 启动命令：`python app.py`
+
+#### `docker-compose.yml` - 部署编排配置
+- **端口映射**：5000:5000（可选，用于 IP 直接访问）
+- **权限**：NET_ADMIN（允许修改网络规则）
+- **Volume 挂载**：
+  - `/usr/sbin/ufw` - UFW 命令程序
+  - `/lib/x86_64-linux-gnu/libxtables.so.12` - iptables 依赖库
+  - `/etc/ufw` - UFW 配置目录
+  - `/var/lib/ufw` - UFW 数据目录
+- **环境变量**：FLASK_SECRET_KEY、ADMIN_USER、ADMIN_PASS
+- **Traefik 配置**（可选）：域名路由、HTTPS 证书
+
+#### `templates/` - 前端模板目录
+- **login.html** - 登录表单，验证用户名密码
+- **dashboard.html** - 主控制面板，显示当前 IP 和 OPEN/CLOSE 按钮
+- **result.html** - 操作结果展示，显示端口开关执行状态
+
+#### `.gitignore` - 版本控制忽略规则
+- 忽略 Python 缓存文件（`__pycache__`、`*.pyc`）
+- 忽略 IDE 配置（`.vscode/`、`.idea/`）
+- 忽略本地测试文件（`docker-compose.local.yml`）
+- 忽略环境变量文件（`.env`）
+
+#### `run_local.bat` - Windows 本地测试脚本
+- 自动查找 Python 解释器（支持 Anaconda）
+- 安装 Flask 依赖
+- 设置测试用环境变量（用户名：admin，密码：password123）
+- 启动 Flask 开发服务器
+
+#### `generate_secret_key.bat` - 密钥生成工具
+- 使用 Python secrets 模块生成 64 位随机十六进制密钥
+- 用于生成 `FLASK_SECRET_KEY` 环境变量值
+
+#### `docker-compose.local.yml` - 本地 Docker 测试（已忽略）
+- 简化版配置，用于 Windows Docker Desktop 测试
+- 移除了 UFW 相关的 volume 挂载和权限
+- 直接映射端口 5000
 
 ## 🎯 核心功能
 
