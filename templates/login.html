@@ -1,0 +1,12 @@
+<!doctype html>
+<title>Secure Access Login</title>
+<style>body { font-family: sans-serif; }</style>
+<h2>Firewall Access Login</h2>
+{% if error %}
+    <p style="color: red;"><strong>Error:</strong> {{ error }}</p>
+{% endif %}
+<form method="post" action="{{ url_for('login') }}">
+    Username: <input type="text" name="username"><br><br>
+    Password: <input type="password" name="password"><br><br>
+    <input type="submit" value="Log In">
+</form>

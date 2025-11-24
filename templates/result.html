@@ -1,0 +1,12 @@
+<!doctype html>
+<title>Action Result</title>
+<style>body { font-family: sans-serif; }</style>
+<h2>Action Result: {{ action | upper }}</h2>
+<p><strong>Operation Status:</strong></p>
+<pre>
+{% for line in log %}
+{{ line.split(':', 1)[0] }}: {{ line.split(':', 1)[1].split('.', 1)[0].strip() }}
+{% endfor %}
+</pre>
+<p>The access control operation has been completed.</p>
+<p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
