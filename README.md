@@ -1,0 +1,214 @@
+# Port Knocker - 动态端口防火墙控制系统
+
+基于 Flask 的 Web 应用，用于动态控制 Linux 服务器防火墙规则，实现按需开放/关闭 SSH(22) 和应用端口(3000)的访问权限。
+
+## 📁 项目结构
+
+```
+/port-knocker/
+├── app.py                      # Flask 核心逻辑
+├── Dockerfile                  # Docker 容器构建文件
+├── docker-compose.yml          # Dokploy 部署配置
+├── templates/
+│   ├── login.html              # 登录页面
+│   ├── dashboard.html          # 控制面板
+│   └── result.html             # 操作结果页面
+├── docker-compose.local.yml    # 本地测试配置（不提交）
+├── run_local.bat               # 本地运行脚本（不提交）
+└── generate_secret_key.bat     # 密钥生成工具（不提交）
+```
+
+## 🎯 核心功能
+
+- ✅ **安全登录认证** - 基于环境变量的用户名密码验证
+- ✅ **真实 IP 获取** - 自动提取客户端真实 IP（支持 Traefik 代理）
+- ✅ **动态开放端口** - 允许当前 IP 访问端口 22 和 3000
+- ✅ **快速关闭端口** - 立即删除防火墙规则，阻止访问
+- ✅ **容器化部署** - 完整的 Docker 支持
+
+## 🚀 快速部署（Dokploy）
+
+### 1️⃣ 准备服务器环境
+
+在 Linux 服务器上执行：
+
+```bash
+# 启用 UFW 防火墙
+sudo ufw enable
+
+# 设置默认规则（拒绝所有入站，允许所有出站）
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+
+# ⚠️ 重要：保留你当前的管理端口，防止被锁死
+sudo ufw allow 你的SSH端口或管理端口
+```
+
+### 2️⃣ 在 Dokploy 中创建应用
+
+1. 登录 Dokploy 控制面板
+2. 创建新应用，选择 Git 部署
+3. 关联 GitHub 仓库：`https://github.com/betwinyou/port-knocker`
+
+### 3️⃣ 配置环境变量
+
+在 Dokploy 的环境变量设置中添加：
+
+```bash
+FLASK_SECRET_KEY=生成的64位随机密钥
+ADMIN_USER=你的管理员用户名
+ADMIN_PASS=你的强密码
+```
+
+**生成密钥方法**：
+- 双击运行 `generate_secret_key.bat`（Windows）
+- 或执行：`openssl rand -hex 32`（Linux/Mac）
+
+### 4️⃣ 选择访问方式
+
+#### 方式 A：IP + 端口直接访问（默认配置）
+
+- 直接部署即可
+- 访问：`http://服务器IP:5000`
+- 适合快速测试
+
+#### 方式 B：域名 + HTTPS 访问
+
+修改 `docker-compose.yml`：
+
+```yaml
+# 注释掉端口映射（可选）
+# ports:
+#   - "5000:5000"
+
+# 取消 Traefik labels 注释
+labels:
+  - "traefik.enable=true"
+  - "traefik.http.routers.knocker.rule=Host(`knocker.yourdomain.com`)"  # 改成你的域名
+  - "traefik.http.routers.knocker.entrypoints=websecure"
+  - "traefik.http.routers.knocker.tls.certresolver=le"
+  - "traefik.http.services.knocker.loadbalancer.server.port=5000"
+  - "dokploy.app_id=knocker-app"
+```
+
+### 5️⃣ 部署并测试
+
+1. 点击部署按钮
+2. 等待构建完成
+3. 访问应用地址
+4. 使用设置的用户名密码登录
+
+## 🧪 本地开发测试
+
+### Windows 环境
+
+双击运行 `run_local.bat`，会自动：
+- 安装 Flask 依赖
+- 启动开发服务器
+- 打开 http://localhost:5000
+
+**注意**：Windows 环境下 UFW 命令会失败（正常现象），仅用于测试界面功能。
+
+### 使用 Docker 本地测试
+
+```bash
+docker-compose -f docker-compose.local.yml up --build
+```
+
+访问：http://localhost:5000
+
+## 🔧 技术栈
+
+- **后端框架**：Flask 3.0+
+- **Python 版本**：3.11
+- **容器化**：Docker + Docker Compose
+- **反向代理**：Traefik（可选）
+- **防火墙**：UFW (Uncomplicated Firewall)
+
+## ⚙️ 关键配置说明
+
+### Docker 权限配置
+
+```yaml
+cap_add:
+  - NET_ADMIN  # 允许容器修改网络规则
+```
+
+### 必要的 Volume 挂载
+
+```yaml
+volumes:
+  - /usr/sbin/ufw:/usr/sbin/ufw:ro              # UFW 命令
+  - /lib/x86_64-linux-gnu/libxtables.so.12:/lib/x86_64-linux-gnu/libxtables.so.12:ro  # 依赖库
+  - /etc/ufw:/etc/ufw                           # UFW 配置
+  - /var/lib/ufw:/var/lib/ufw                   # UFW 数据
+```
+
+### 端口列表
+
+在 `app.py` 中修改要控制的端口：
+
+```python
+ports = ['22', '3000']  # 可以添加更多端口
+```
+
+## 🔒 安全建议
+
+1. **使用强密码**：`ADMIN_PASS` 应使用复杂的随机密码
+2. **定期更换密钥**：安全审计时更新 `FLASK_SECRET_KEY`
+3. **限制访问来源**：仅在需要时开放端口，使用完立即关闭
+4. **启用 HTTPS**：生产环境建议使用域名 + Traefik 自动 HTTPS
+5. **日志监控**：定期检查 UFW 和应用日志
+
+## 📝 使用流程
+
+1. **访问应用** - 打开浏览器访问部署的地址
+2. **登录系统** - 输入管理员用户名和密码
+3. **查看当前 IP** - 系统自动显示你的真实 IP
+4. **点击 OPEN** - 允许当前 IP 访问 SSH(22) 和应用(3000)
+5. **进行操作** - SSH 登录或访问应用
+6. **点击 CLOSE** - 完成后立即关闭端口访问
+7. **退出登录** - 点击 Logout 安全退出
+
+## ⚠️ 注意事项
+
+1. **不要锁死自己**：在设置 UFW 默认拒绝规则前，确保保留了管理端口
+2. **容器权限**：需要 `NET_ADMIN` 权限才能修改防火墙规则
+3. **仅支持 Linux**：UFW 是 Linux 专用工具，Windows/Mac 仅能测试界面
+4. **IP 变化**：每次 IP 变化后需要重新 OPEN 端口
+5. **及时关闭**：使用完毕后立即 CLOSE，保持服务器安全
+
+## 🐛 故障排查
+
+### 问题：点击 OPEN/CLOSE 显示失败
+
+**检查**：
+- UFW 是否已启用：`sudo ufw status`
+- 容器是否有 NET_ADMIN 权限
+- Volume 挂载是否正确
+
+### 问题：无法访问应用
+
+**检查**：
+- 端口 5000 是否被占用
+- 防火墙是否允许 5000 端口（如果使用端口访问）
+- Docker 容器是否正常运行
+
+### 问题：登录后立即跳转回登录页
+
+**检查**：
+- `FLASK_SECRET_KEY` 是否正确设置
+- 浏览器是否启用 Cookie
+
+## 📄 许可证
+
+MIT License
+
+## 👨‍💻 作者
+
+TheTIPAI
+
+## 🔗 相关链接
+
+- GitHub: https://github.com/betwinyou/port-knocker
+- Dokploy: https://dokploy.com
