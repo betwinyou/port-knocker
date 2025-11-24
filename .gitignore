@@ -1,1 +1,24 @@
+# Python
 __pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local test files
+docker-compose.local.yml
+
+# Environment
+.env
+.env.local
