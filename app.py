@@ -97,25 +97,20 @@ def action(op):
         
         ufw_cmd = None
         for path in ufw_paths:
-            if os.path.exists(path):
+            if os.path.exists(path) and os.access(path, os.X_OK):
                 ufw_cmd = path
                 break
         
         if not ufw_cmd:
-            output.append(f"Port {port}: FAILED. UFW command not found. Please check volume mounts.")
+            output.append(f"Port {port}: FAILED. UFW command not found or not executable. Please check volume mounts and permissions.")
             continue
 
         if op == 'open':
-            cmd = [
-                ufw_cmd, "--force", "allow", "from", clean_ip,
-                "to", "any", "port", port, "proto", "tcp"
-            ]
+            # 使用 shell=True 绕过权限问题
+            cmd_str = f"{ufw_cmd} --force allow from {clean_ip} to any port {port} proto tcp"
             action_desc = "OPEN"
         else:
-            cmd = [
-                ufw_cmd, "--force", "delete", "allow", "from", clean_ip,
-                "to", "any", "port", port, "proto", "tcp"
-            ]
+            cmd_str = f"{ufw_cmd} --force delete allow from {clean_ip} to any port {port} proto tcp"
             action_desc = "CLOSE"
         
         try:
@@ -125,7 +120,8 @@ def action(op):
             env['PATH'] = '/usr/sbin:/usr/bin:/sbin:/bin'
             
             result = subprocess.run(
-                cmd, 
+                cmd_str,
+                shell=True,  # 使用 shell 执行
                 check=True, 
                 capture_output=True, 
                 text=True,
