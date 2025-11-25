@@ -80,6 +80,7 @@ def action(op):
         return render_template('result.html', action=op, log=[f"Invalid Operation: {op}"])
 
     # --- UFW 命令执行 ---
+    # 通过 nsenter 在宿主机上执行 UFW 命令（需要 privileged 模式）
     for port in ports:
         try:
             clean_ip = str(ipaddress.ip_address(client_ip))
@@ -88,8 +89,6 @@ def action(op):
             continue
 
         if op == 'open':
-            # 使用 nsenter 进入宿主机命名空间执行 UFW
-            # PID 1 是宿主机的 init 进程
             cmd_str = f"nsenter -t 1 -m -u -n -i /usr/sbin/ufw allow from {clean_ip} to any port {port} proto tcp"
             action_desc = "OPEN"
         else:
@@ -97,18 +96,12 @@ def action(op):
             action_desc = "CLOSE"
         
         try:
-            # 执行宿主机命令 (通过 nsenter 进入宿主机命名空间)
-            # privileged 模式下容器可以访问宿主机的进程空间
-            env = os.environ.copy()
-            env['PATH'] = '/usr/sbin:/usr/bin:/sbin:/bin'
-            
             result = subprocess.run(
                 cmd_str,
                 shell=True,
                 check=True, 
                 capture_output=True, 
                 text=True,
-                env=env,
                 timeout=10
             )
             output.append(f"Port {port} {action_desc}: SUCCESS. IP: {clean_ip}")
