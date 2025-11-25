@@ -97,6 +97,35 @@ sudo ufw default allow outgoing
 sudo ufw allow 你的SSH端口或管理端口
 ```
 
+#### ⚠️ 重要：针对禁用 root 的服务器
+
+如果你的服务器：
+- 禁用了 root 用户
+- 只能使用 admin 等普通用户登录
+- 需要 sudo 执行管理命令
+
+**必须确保 UFW 配置允许容器访问**：
+
+```bash
+# 检查 UFW 配置文件权限
+sudo ls -la /etc/ufw/
+sudo ls -la /var/lib/ufw/
+
+# 确保配置文件可读写（容器需要修改这些文件）
+sudo chmod 644 /etc/ufw/*.rules
+sudo chmod 755 /etc/ufw
+sudo chmod 755 /var/lib/ufw
+
+# 或者使用更宽松的权限（如果上面不工作）
+sudo chmod -R 777 /etc/ufw
+sudo chmod -R 777 /var/lib/ufw
+```
+
+**说明**：
+- 容器内以 root 身份运行，但访问宿主机文件系统时受 volume 权限限制
+- UFW 配置文件必须可写，否则无法添加/删除规则
+- `--force` 参数避免 UFW 交互式提示，适合自动化执行
+
 ### 2️⃣ 在 Dokploy 中创建应用
 
 1. 登录 Dokploy 控制面板

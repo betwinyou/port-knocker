@@ -89,23 +89,39 @@ def action(op):
 
         if op == 'open':
             cmd = [
-                "/usr/sbin/ufw", "allow", "from", clean_ip,
+                "/usr/sbin/ufw", "--force", "allow", "from", clean_ip,
                 "to", "any", "port", port, "proto", "tcp"
             ]
             action_desc = "OPEN"
         else:
             cmd = [
-                "/usr/sbin/ufw", "delete", "allow", "from", clean_ip,
+                "/usr/sbin/ufw", "--force", "delete", "allow", "from", clean_ip,
                 "to", "any", "port", port, "proto", "tcp"
             ]
             action_desc = "CLOSE"
         
         try:
             # 执行宿主机命令 (通过 volumes 和 cap_add 权限实现)
-            result = subprocess.run(cmd, check=True, capture_output=True, text=True)
+            # 设置环境变量避免权限问题
+            env = os.environ.copy()
+            env['PATH'] = '/usr/sbin:/usr/bin:/sbin:/bin'
+            
+            result = subprocess.run(
+                cmd, 
+                check=True, 
+                capture_output=True, 
+                text=True,
+                env=env,
+                timeout=10  # 添加超时防止挂起
+            )
             output.append(f"Port {port} {action_desc}: SUCCESS. IP: {clean_ip}")
+        except subprocess.TimeoutExpired:
+            output.append(f"Port {port} {action_desc}: FAILED. Command timeout")
         except subprocess.CalledProcessError as e:
-            output.append(f"Port {port} {action_desc}: FAILED. Error: {e.stderr.strip()}")
+            error_msg = e.stderr.strip() if e.stderr else str(e)
+            output.append(f"Port {port} {action_desc}: FAILED. Error: {error_msg}")
+        except Exception as e:
+            output.append(f"Port {port} {action_desc}: FAILED. Error: {str(e)}")
 
     return render_template('result.html', action=op, log=output)
 

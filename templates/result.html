@@ -1,12 +1,105 @@
 <!doctype html>
-<title>Action Result</title>
-<style>body { font-family: sans-serif; }</style>
-<h2>Action Result: {{ action | upper }}</h2>
-<p><strong>Operation Status:</strong></p>
-<pre>
-{% for line in log %}
-{{ line }}
-{% endfor %}
-</pre>
-<p>The access control operation has been completed.</p>
-<p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action Result</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 24px;
+        }
+        .status-title {
+            background: #f0f4ff;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        .log {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            overflow-x: auto;
+            margin-bottom: 20px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .log-line {
+            margin: 5px 0;
+        }
+        .success { color: #28a745; }
+        .failed { color: #dc3545; }
+        .info {
+            background: #e7f3ff;
+            padding: 12px;
+            border-radius: 6px;
+            color: #666;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .back-btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        .back-btn:active {
+            transform: scale(0.98);
+        }
+        @media (max-width: 480px) {
+            .container { padding: 25px 20px; }
+            h2 { font-size: 20px; }
+            .log { font-size: 12px; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>📊 Action Result: {{ action | upper }}</h2>
+        
+        <div class="status-title">ℹ️ Operation Status:</div>
+        
+        <div class="log">
+            {% for line in log %}
+            <div class="log-line {% if 'SUCCESS' in line %}success{% elif 'FAILED' in line %}failed{% endif %}">
+                {{ line }}
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="info">
+            The firewall access control operation has been completed.
+        </div>
+        
+        <a href="{{ url_for('dashboard') }}" class="back-btn">← Back to Dashboard</a>
+    </div>
+</body>
+</html>

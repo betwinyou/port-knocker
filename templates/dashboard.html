@@ -1,19 +1,134 @@
 <!doctype html>
-<title>Port Knocker Control</title>
-<style>body { font-family: sans-serif; }</style>
-<h2>Firewall Access Control</h2>
-<p>Current Client IP: <strong>{{ client_ip }}</strong> (Access will be managed for this IP)</p>
-<hr>
-<form method="post" action="{{ url_for('action', op='open') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button type="submit" style="padding: 10px 20px; background-color: green; color: white; border: none;">OPEN</button>
-    (Activate Secure Access)
-</form>
-<p></p>
-<form method="post" action="{{ url_for('action', op='close') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button type="submit" style="padding: 10px 20px; background-color: red; color: white; border: none;">CLOSE</button>
-    (Deactivate Secure Access)
-</form>
-<hr>
-<p><a href="{{ url_for('logout') }}">Logout</a></p>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Port Knocker Control</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+            max-width: 500px;
+            margin: 20px auto;
+        }
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 24px;
+        }
+        .ip-info {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .ip-info strong {
+            color: #667eea;
+            font-size: 18px;
+            word-break: break-all;
+        }
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .action-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+        }
+        .btn-open {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .btn-open:active {
+            transform: scale(0.98);
+        }
+        .btn-close {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+        .btn-close:active {
+            transform: scale(0.98);
+        }
+        .description {
+            color: #666;
+            font-size: 14px;
+            text-align: center;
+        }
+        hr {
+            border: none;
+            border-top: 1px solid #eee;
+            margin: 20px 0;
+        }
+        .logout {
+            text-align: center;
+        }
+        .logout a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        @media (max-width: 480px) {
+            .container { padding: 25px 20px; }
+            h2 { font-size: 20px; }
+            button { padding: 14px; font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🔥 Firewall Access Control</h2>
+        
+        <div class="ip-info">
+            <div style="color: #666; margin-bottom: 5px;">Current Client IP:</div>
+            <strong>{{ client_ip }}</strong>
+        </div>
+        
+        <div class="actions">
+            <div class="action-item">
+                <form method="post" action="{{ url_for('action', op='open') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn-open">✅ OPEN ACCESS</button>
+                </form>
+                <div class="description">Activate secure access for ports 22 & 3000</div>
+            </div>
+            
+            <div class="action-item">
+                <form method="post" action="{{ url_for('action', op='close') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn-close">❌ CLOSE ACCESS</button>
+                </form>
+                <div class="description">Deactivate and block all access</div>
+            </div>
+        </div>
+        
+        <hr>
+        
+        <div class="logout">
+            <a href="{{ url_for('logout') }}">🚪 Logout</a>
+        </div>
+    </div>
+</body>
+</html>
