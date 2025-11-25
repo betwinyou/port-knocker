@@ -87,46 +87,29 @@ def action(op):
             output.append(f"Port {port}: FAILED. Invalid IP {client_ip}")
             continue
 
-        # 查找 UFW 命令位置（支持多种路径）
-        ufw_paths = [
-            '/usr/sbin/ufw',
-            '/sbin/ufw',
-            '/usr/bin/ufw',
-            '/bin/ufw'
-        ]
-        
-        ufw_cmd = None
-        for path in ufw_paths:
-            if os.path.exists(path) and os.access(path, os.X_OK):
-                ufw_cmd = path
-                break
-        
-        if not ufw_cmd:
-            output.append(f"Port {port}: FAILED. UFW command not found or not executable. Please check volume mounts and permissions.")
-            continue
-
         if op == 'open':
-            # 使用 shell=True 绕过权限问题
-            cmd_str = f"{ufw_cmd} --force allow from {clean_ip} to any port {port} proto tcp"
+            # 使用 nsenter 进入宿主机命名空间执行 UFW
+            # PID 1 是宿主机的 init 进程
+            cmd_str = f"nsenter -t 1 -m -u -n -i /usr/sbin/ufw allow from {clean_ip} to any port {port} proto tcp"
             action_desc = "OPEN"
         else:
-            cmd_str = f"{ufw_cmd} --force delete allow from {clean_ip} to any port {port} proto tcp"
+            cmd_str = f"nsenter -t 1 -m -u -n -i /usr/sbin/ufw delete allow from {clean_ip} to any port {port} proto tcp"
             action_desc = "CLOSE"
         
         try:
-            # 执行宿主机命令 (通过 volumes 和 cap_add 权限实现)
-            # 设置环境变量避免权限问题
+            # 执行宿主机命令 (通过 nsenter 进入宿主机命名空间)
+            # privileged 模式下容器可以访问宿主机的进程空间
             env = os.environ.copy()
             env['PATH'] = '/usr/sbin:/usr/bin:/sbin:/bin'
             
             result = subprocess.run(
                 cmd_str,
-                shell=True,  # 使用 shell 执行
+                shell=True,
                 check=True, 
                 capture_output=True, 
                 text=True,
                 env=env,
-                timeout=10  # 添加超时防止挂起
+                timeout=10
             )
             output.append(f"Port {port} {action_desc}: SUCCESS. IP: {clean_ip}")
         except subprocess.TimeoutExpired:
