@@ -262,12 +262,76 @@ ports = ['22', '3000']  # 可以添加更多端口
 
 ## 🐛 故障排查
 
-### 问题：点击 OPEN/CLOSE 显示失败
+### 问题：点击 OPEN/CLOSE 显示 "No such file or directory: '/usr/sbin/ufw'"
+
+**原因**：Docker volume 挂载没有生效，容器内找不到 UFW 命令。
+
+**解决步骤**：
+
+1. **检查宿主机 UFW 路径**：
+```bash
+# 登录到服务器，查找 UFW 命令位置
+which ufw
+# 通常输出：/usr/sbin/ufw 或 /sbin/ufw
+
+# 确认 UFW 已安装
+ls -la /usr/sbin/ufw
+ls -la /sbin/ufw
+```
+
+2. **检查容器内部**：
+```bash
+# 进入正在运行的容器
+docker exec -it <容器ID> /bin/bash
+
+# 查看 UFW 是否存在
+ls -la /usr/sbin/ufw
+ls -la /etc/ufw
+ls -la /var/lib/ufw
+```
+
+3. **修复 docker-compose.yml**：
+
+如果你的服务器 UFW 在 `/sbin/ufw` 而不是 `/usr/sbin/ufw`，需要修改：
+
+```yaml
+volumes:
+  # 根据实际路径调整
+  - /sbin/ufw:/usr/sbin/ufw:ro  # 注意：左边是宿主机路径，右边是容器内路径
+  - /lib/x86_64-linux-gnu/libxtables.so.12:/lib/x86_64-linux-gnu/libxtables.so.12:ro
+  - /etc/ufw:/etc/ufw
+  - /var/lib/ufw:/var/lib/ufw
+```
+
+4. **检查依赖库路径**：
+```bash
+# 查找 libxtables.so 文件
+find /lib -name "libxtables.so*" 2>/dev/null
+find /usr/lib -name "libxtables.so*" 2>/dev/null
+
+# 可能的路径：
+# /lib/x86_64-linux-gnu/libxtables.so.12
+# /usr/lib/x86_64-linux-gnu/libxtables.so.12
+# /lib/aarch64-linux-gnu/libxtables.so.12 (ARM 架构)
+```
+
+5. **重新部署**：
+```bash
+# 在 Dokploy 中重新部署，或手动重启容器
+docker-compose down
+docker-compose up -d
+```
+
+### 问题：点击 OPEN/CLOSE 显示其他错误
 
 **检查**：
 - UFW 是否已启用：`sudo ufw status`
 - 容器是否有 NET_ADMIN 权限
-- Volume 挂载是否正确
+- UFW 配置文件权限：
+  ```bash
+  sudo chmod -R 777 /etc/ufw
+  sudo chmod -R 777 /var/lib/ufw
+  ```
 
 ### 问题：无法访问应用
 

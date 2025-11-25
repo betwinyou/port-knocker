@@ -87,15 +87,33 @@ def action(op):
             output.append(f"Port {port}: FAILED. Invalid IP {client_ip}")
             continue
 
+        # 查找 UFW 命令位置（支持多种路径）
+        ufw_paths = [
+            '/usr/sbin/ufw',
+            '/sbin/ufw',
+            '/usr/bin/ufw',
+            '/bin/ufw'
+        ]
+        
+        ufw_cmd = None
+        for path in ufw_paths:
+            if os.path.exists(path):
+                ufw_cmd = path
+                break
+        
+        if not ufw_cmd:
+            output.append(f"Port {port}: FAILED. UFW command not found. Please check volume mounts.")
+            continue
+
         if op == 'open':
             cmd = [
-                "/usr/sbin/ufw", "--force", "allow", "from", clean_ip,
+                ufw_cmd, "--force", "allow", "from", clean_ip,
                 "to", "any", "port", port, "proto", "tcp"
             ]
             action_desc = "OPEN"
         else:
             cmd = [
-                "/usr/sbin/ufw", "--force", "delete", "allow", "from", clean_ip,
+                ufw_cmd, "--force", "delete", "allow", "from", clean_ip,
                 "to", "any", "port", port, "proto", "tcp"
             ]
             action_desc = "CLOSE"
