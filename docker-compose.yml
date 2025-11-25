@@ -14,8 +14,11 @@ services:
     
     # --- 关键配置：UFW 权限和挂载 ---
     # 赋予容器修改宿主机网络规则的能力 (必须)
+    # 启用特权模式以确保 UFW 命令可执行
+    privileged: true
     cap_add:
-      - NET_ADMIN 
+      - NET_ADMIN
+      - SYS_ADMIN 
     # 映射宿主机的 UFW 命令和必要的库文件 (必须)
     volumes:
       - /usr/sbin/ufw:/usr/sbin/ufw:ro
